@@ -1,0 +1,20 @@
+name: Stale PR Cleanup
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'  # Every Monday at 9am
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 7
+          days-before-close: 3
+          stale-pr-message: >
+            This PR has been inactive for 7 days. It will be closed in 3 days
+            unless there is new activity. If this is still in progress, please
+            push a commit or leave a comment.
+          stale-pr-label: stale
+          exempt-pr-labels: 'work-in-progress,blocked'
