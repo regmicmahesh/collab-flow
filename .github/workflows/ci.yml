@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [develop]
+
+jobs:
+  branch-name-check:
+    name: Branch Name Convention
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Check branch name
+        run: |
+          BRANCH="${{ github.head_ref }}"
+          PATTERN="^(feat|fix|docs|refactor|test|chore)\/CF-[0-9]+-[a-z0-9-]+$"
+          if [[ ! "$BRANCH" =~ $PATTERN ]]; then
+            echo "::error::Branch name '$BRANCH' does not follow convention."
+            echo "Expected format: <type>/CF-<number>-<description>"
+            echo "Types: feat, fix, docs, refactor, test, chore"
+            echo "See CONTRIBUTING.md for details."
+            exit 1
+          fi
+          echo "✓ Branch name '$BRANCH' is valid"
+
+  commit-lint:
+    name: Commit Message Lint
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate commit messages
+        run: |
+          COMMITS=$(git log --format="%H %s" origin/${{ github.base_ref }}..${{ github.sha }})
+          PATTERN="^[a-f0-9]+ (feat|fix|docs|refactor|test|chore|perf|ci)\(.+\): .+"
+          FAILED=0
+          while IFS= read -r line; do
+            if [[ ! "$line" =~ $PATTERN ]]; then
+              echo "::error::Invalid commit message: ${line#* }"
+              FAILED=1
+            fi
+          done <<< "$COMMITS"
+          if [[ $FAILED -eq 1 ]]; then
+            echo ""
+            echo "Commit messages must follow Conventional Commits:"
+            echo "  <type>(<scope>): <description>"
+            echo ""
+            echo "And include a 'Ticket: CF-XXX' footer."
+            exit 1
+          fi
+
+  pr-template-check:
+    name: PR Template Validation
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Validate PR body
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+
+            // Check it's not the default template
+            if (body.includes('Wrong Template') || body.includes('DO NOT USE THIS DEFAULT TEMPLATE')) {
+              core.setFailed('Using default PR template. Please use feat, bugfix, or docs template.');
+              return;
+            }
+
+            // Determine which template based on content
+            const isFeature = body.includes('## Feature:');
+            const isBugfix = body.includes('## Bug Fix:');
+            const isDocs = body.includes('## Documentation:');
+
+            if (!isFeature && !isBugfix && !isDocs) {
+              core.setFailed('PR body does not match any template. Use ?template=feature.md, bugfix.md, or docs.md');
+              return;
+            }
+
+            // Check required sections are filled (not just the template placeholder)
+            const requiredSections = ['### Ticket', '### Checklist'];
+            for (const section of requiredSections) {
+              if (!body.includes(section)) {
+                core.setFailed(`Missing required section: ${section}`);
+                return;
+              }
+            }
+
+            // Check ticket reference
+            const ticketMatch = body.match(/CF-\d+/);
+            if (!ticketMatch) {
+              core.setFailed('No ticket reference (CF-XXX) found in PR body.');
+              return;
+            }
+
+            // Check that at least one checklist item is checked
+            const checkedItems = (body.match(/- \[x\]/gi) || []).length;
+            if (checkedItems === 0) {
+              core.setFailed('No checklist items are checked. Please complete the checklist.');
+              return;
+            }
+
+            console.log('✓ PR template validation passed');
+
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements-dev.txt
+      - name: Run ruff
+        run: ruff check src/ tests/
+      - name: Run mypy
+        run: mypy src/ --strict
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: collabflow_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest --cov=src --cov-report=xml --cov-fail-under=80 tests/
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/collabflow_test
+          JWT_SECRET: test-secret
+          ENVIRONMENT: test
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install bandit
+      - name: Run bandit
+        run: bandit -r src/ -c pyproject.toml
