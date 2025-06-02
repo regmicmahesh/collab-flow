@@ -1,0 +1,19 @@
+# Global owners (required reviewers for all PRs)
+* @collabflow/core-team
+
+# API routes need backend lead review
+src/routes/ @collabflow/backend-leads
+src/middleware/ @collabflow/backend-leads
+
+# Database changes need DBA review
+src/models/ @collabflow/dba-team
+migrations/ @collabflow/dba-team
+
+# CI/CD changes need platform team review
+.github/ @collabflow/platform-team
+Dockerfile @collabflow/platform-team
+docker-compose*.yml @collabflow/platform-team
+
+# Security-sensitive files need security team review
+src/auth/ @collabflow/security-team
+src/middleware/auth.py @collabflow/security-team
