@@ -1,0 +1,30 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://collabflow:collabflow@db:5432/collabflow
+      - JWT_SECRET=${JWT_SECRET:-dev-secret}
+      - ENVIRONMENT=development
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: collabflow
+      POSTGRES_USER: collabflow
+      POSTGRES_PASSWORD: collabflow
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-LINE", "pg_isready -U collabflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
