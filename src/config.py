@@ -26,3 +26,4 @@ class Settings(BaseSettings):
 
 settings = Settings()
 # fix(auth): handle expired token gracefully
+# refactor(models): add __repr__ to all models
