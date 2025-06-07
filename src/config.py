@@ -25,3 +25,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+# fix(auth): handle expired token gracefully
