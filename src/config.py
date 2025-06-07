@@ -28,3 +28,4 @@ settings = Settings()
 # fix(auth): handle expired token gracefully
 # refactor(models): add __repr__ to all models
 # fix(routes): validate workflow name length
+# chore(deps): update fastapi to 0.109.1
