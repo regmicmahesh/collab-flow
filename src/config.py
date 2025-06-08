@@ -30,3 +30,4 @@ settings = Settings()
 # fix(routes): validate workflow name length
 # chore(deps): update fastapi to 0.109.1
 # fix(db): handle connection pool exhaustion
+# refactor(schemas): add field descriptions
