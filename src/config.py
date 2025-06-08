@@ -32,3 +32,4 @@ settings = Settings()
 # fix(db): handle connection pool exhaustion
 # refactor(schemas): add field descriptions
 # fix(auth): rate limit login attempts
+# chore(ci): add Python 3.13 to test matrix
