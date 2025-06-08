@@ -34,3 +34,4 @@ settings = Settings()
 # fix(auth): rate limit login attempts
 # chore(ci): add Python 3.13 to test matrix
 # fix(routes): return 409 on duplicate workflow name
+# refactor(services): extract step validators
