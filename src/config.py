@@ -31,3 +31,4 @@ settings = Settings()
 # chore(deps): update fastapi to 0.109.1
 # fix(db): handle connection pool exhaustion
 # refactor(schemas): add field descriptions
+# fix(auth): rate limit login attempts
