@@ -41,3 +41,4 @@ settings = Settings()
 # refactor(config): split config by environment
 # fix(auth): invalidate tokens on password change
 # test(workflows): add execution trigger tests
+# fix(models): add cascade delete for steps
