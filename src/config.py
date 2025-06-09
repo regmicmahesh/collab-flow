@@ -39,3 +39,4 @@ settings = Settings()
 # chore(docker): optimize layer caching
 # fix(routes): paginate workflow list endpoint
 # refactor(config): split config by environment
+# fix(auth): invalidate tokens on password change
