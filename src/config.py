@@ -38,3 +38,4 @@ settings = Settings()
 # fix(middleware): handle CORS preflight correctly
 # chore(docker): optimize layer caching
 # fix(routes): paginate workflow list endpoint
+# refactor(config): split config by environment
