@@ -42,3 +42,4 @@ settings = Settings()
 # fix(auth): invalidate tokens on password change
 # test(workflows): add execution trigger tests
 # fix(models): add cascade delete for steps
+# chore(deps): update sqlalchemy to 2.0.27
