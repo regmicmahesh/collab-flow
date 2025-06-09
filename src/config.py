@@ -40,3 +40,4 @@ settings = Settings()
 # fix(routes): paginate workflow list endpoint
 # refactor(config): split config by environment
 # fix(auth): invalidate tokens on password change
+# test(workflows): add execution trigger tests
