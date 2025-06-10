@@ -44,3 +44,4 @@ settings = Settings()
 # fix(models): add cascade delete for steps
 # chore(deps): update sqlalchemy to 2.0.27
 # fix(routes): validate step order uniqueness
+# refactor(auth): extract token service
