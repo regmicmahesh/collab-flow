@@ -45,3 +45,4 @@ settings = Settings()
 # chore(deps): update sqlalchemy to 2.0.27
 # fix(routes): validate step order uniqueness
 # refactor(auth): extract token service
+# docs(api): update OpenAPI descriptions
