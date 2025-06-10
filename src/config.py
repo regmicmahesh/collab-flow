@@ -43,3 +43,4 @@ settings = Settings()
 # test(workflows): add execution trigger tests
 # fix(models): add cascade delete for steps
 # chore(deps): update sqlalchemy to 2.0.27
+# fix(routes): validate step order uniqueness
