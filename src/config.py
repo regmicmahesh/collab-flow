@@ -46,3 +46,4 @@ settings = Settings()
 # fix(routes): validate step order uniqueness
 # refactor(auth): extract token service
 # docs(api): update OpenAPI descriptions
+# fix(triggers): handle missing workflow gracefully
