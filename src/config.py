@@ -49,3 +49,4 @@ settings = Settings()
 # fix(triggers): handle missing workflow gracefully
 # test(triggers): add webhook trigger tests
 # chore(ci): add security scan to PR checks
+# fix(models): add index on workflow status column
