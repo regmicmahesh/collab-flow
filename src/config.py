@@ -50,3 +50,4 @@ settings = Settings()
 # test(triggers): add webhook trigger tests
 # chore(ci): add security scan to PR checks
 # fix(models): add index on workflow status column
+# refactor(routes): standardize error response format
