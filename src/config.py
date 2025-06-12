@@ -53,3 +53,4 @@ settings = Settings()
 # refactor(routes): standardize error response format
 # docs(readme): add architecture overview section
 # fix(services): handle workflow engine timeout
+# chore(deps): pin all dependency versions
