@@ -54,3 +54,4 @@ settings = Settings()
 # docs(readme): add architecture overview section
 # fix(services): handle workflow engine timeout
 # chore(deps): pin all dependency versions
+# test(integration): add workflow execution e2e test
