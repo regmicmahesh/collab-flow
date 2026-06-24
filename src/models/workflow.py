@@ -1,8 +1,10 @@
 from datetime import datetime
-from sqlalchemy import String, Integer, Text, ForeignKey, DateTime, func, JSON
+
+from sqlalchemy import String, Integer, Text, ForeignKey, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
+from src.utils.timestamps import created_at_column, updated_at_column
 
 
 class Workflow(Base):
@@ -17,10 +19,8 @@ class Workflow(Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
     config: Mapped[dict] = mapped_column(JSON, default=dict)
     version: Mapped[int] = mapped_column(Integer, default=1)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now(), onupdate=func.now()
-    )
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
 
     steps: Mapped[list["WorkflowStep"]] = relationship(back_populates="workflow", cascade="all, delete-orphan")
 
