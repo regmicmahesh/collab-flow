@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 
 from src.database import get_db
 from src.models.workflow import Workflow, WorkflowStep
-from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
+from src.schemas.workflow import WorkflowCreate, WorkflowDuplicate, WorkflowResponse, WorkflowUpdate
 from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
@@ -94,3 +94,45 @@ async def delete_workflow(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     await db.delete(workflow)
+
+
+@router.post("/{workflow_id}/duplicate", response_model=WorkflowResponse, status_code=status.HTTP_201_CREATED)
+async def duplicate_workflow(
+    workflow_id: int,
+    options: WorkflowDuplicate | None = None,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> Workflow:
+    """Duplicate an existing workflow, optionally with its steps."""
+    result = await db.execute(
+        select(Workflow)
+        .options(selectinload(Workflow.steps))
+        .where(Workflow.id == workflow_id)
+    )
+    source = result.scalar_one_or_none()
+    if not source:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+
+    opts = options or WorkflowDuplicate()
+    new_name = opts.new_name if opts.new_name else f"{source.name} (copy)"
+
+    clone = Workflow(
+        name=new_name,
+        description=source.description,
+        owner_id=user_id,
+        config=source.config,
+    )
+
+    if opts.include_steps:
+        for step in source.steps:
+            cloned_step = WorkflowStep(
+                name=step.name,
+                step_type=step.step_type,
+                config=step.config,
+                order=step.order,
+            )
+            clone.steps.append(cloned_step)
+
+    db.add(clone)
+    await db.flush()
+    return clone
