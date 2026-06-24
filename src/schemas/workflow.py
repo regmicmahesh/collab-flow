@@ -38,3 +38,9 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class WorkflowDuplicate(BaseModel):
+    """Schema for duplicating a workflow."""
+    new_name: str | None = None
+    include_steps: bool = True
