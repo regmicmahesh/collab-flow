@@ -38,3 +38,30 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class DiffChange(BaseModel):
+    """A single change entry in a diff."""
+    path: str | None = None
+    field: str | None = None
+    type: str | None = None
+    old_value: object = None
+    new_value: object = None
+    value: object = None
+
+
+class StepChange(BaseModel):
+    """A step-level change in a diff."""
+    type: str
+    order: int
+    step: dict | None = None
+    changes: list[DiffChange] | None = None
+
+
+class WorkflowDiffResponse(BaseModel):
+    """Structured diff between two workflow versions."""
+    old_version: int
+    new_version: int
+    metadata_changes: list[DiffChange]
+    config_changes: list[DiffChange]
+    step_changes: list[StepChange]
