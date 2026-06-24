@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
+from enum import Enum
 
 
 class WorkflowStepCreate(BaseModel):
@@ -25,11 +26,17 @@ class WorkflowResponse(BaseModel):
     description: str
     status: str
     version: int
+    priority_label: str | None = None
     owner_id: int
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class WorkflowLabelUpdate(BaseModel):
+    """Schema for updating a workflow's priority label."""
+    priority_label: str
 
 
 class WorkflowUpdate(BaseModel):

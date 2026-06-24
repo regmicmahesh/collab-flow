@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from src.database import get_db
 from src.models.workflow import Workflow, WorkflowStep
-from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
+from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate, WorkflowLabelUpdate
 from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
@@ -94,3 +94,38 @@ async def delete_workflow(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     await db.delete(workflow)
+
+
+@router.get("/filter/by-label", response_model=list[WorkflowResponse])
+async def filter_workflows_by_label(
+    priority_label: str = Query(..., description="Filter by priority label"),
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> list[Workflow]:
+    """Filter workflows by priority label for the current user."""
+    result = await db.execute(
+        select(Workflow)
+        .where(Workflow.owner_id == user_id, Workflow.priority_label == priority_label)
+        .order_by(Workflow.created_at.desc())
+    )
+    return list(result.scalars().all())
+
+
+@router.patch("/{workflow_id}/label", response_model=WorkflowResponse)
+async def update_workflow_label(
+    workflow_id: int,
+    data: WorkflowLabelUpdate,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> Workflow:
+    """Update the priority label on a workflow."""
+    result = await db.execute(
+        select(Workflow).where(Workflow.id == workflow_id)
+    )
+    workflow = result.scalar_one_or_none()
+    if not workflow:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+
+    workflow.priority_label = data.priority_label
+    await db.flush()
+    return workflow
