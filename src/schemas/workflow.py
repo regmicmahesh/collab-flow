@@ -26,6 +26,7 @@ class WorkflowResponse(BaseModel):
     status: str
     version: int
     owner_id: int
+    archived_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
