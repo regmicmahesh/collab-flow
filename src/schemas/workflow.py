@@ -1,5 +1,8 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
+from typing import Generic, TypeVar
+
+T = TypeVar("T")
 
 
 class WorkflowStepCreate(BaseModel):
@@ -38,3 +41,20 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class PaginatedResponse(BaseModel, Generic[T]):
+    """Generic cursor-based paginated response.
+
+    Uses opaque base64-encoded cursors for stable pagination across
+    concurrent inserts/deletes.
+    """
+
+    items: list[T]
+    next_cursor: str | None = Field(
+        default=None,
+        description="Opaque cursor for the next page. Null when no more results.",
+    )
+    has_more: bool = Field(
+        description="Whether additional pages exist beyond the current result set.",
+    )
