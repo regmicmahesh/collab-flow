@@ -1,8 +1,18 @@
 from datetime import datetime
+from enum import Enum
+
 from sqlalchemy import String, Integer, Text, ForeignKey, DateTime, func, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
+
+
+class PriorityLabel(str, Enum):
+    """Priority labels for workflow classification."""
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
 
 
 class Workflow(Base):
@@ -16,6 +26,7 @@ class Workflow(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="draft")
     config: Mapped[dict] = mapped_column(JSON, default=dict)
+    priority_label: Mapped[str | None] = mapped_column(String(20), nullable=True, default=None)
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
