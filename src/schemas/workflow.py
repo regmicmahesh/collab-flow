@@ -38,3 +38,14 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class WebhookConfigUpdate(BaseModel):
+    """Schema for configuring an outbound webhook on a workflow."""
+    webhook_url: str = Field(
+        description="URL to receive POST notifications on workflow status changes"
+    )
+    webhook_secret: str | None = Field(
+        default=None,
+        description="Optional shared secret for webhook request signing",
+    )
