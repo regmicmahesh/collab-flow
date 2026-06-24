@@ -35,10 +35,19 @@ jobs:
           fetch-depth: 0
       - name: Validate commit messages
         run: |
-          COMMITS=$(git log --format="%H %s" origin/${{ github.base_ref }}..${{ github.sha }})
+          # Use PR head commits only (ignore GitHub temporary merge commit subject).
+          COMMITS=$(git log --format="%H %s" --no-merges origin/${{ github.base_ref }}..HEAD)
+          if [[ -z "$COMMITS" ]]; then
+            COMMITS=$(git log --format="%H %s" --no-merges -1 HEAD)
+          fi
           PATTERN="^[a-f0-9]+ (feat|fix|docs|refactor|test|chore|perf|ci)\(.+\): .+"
           FAILED=0
           while IFS= read -r line; do
+            [[ -z "$line" ]] && continue
+            # Skip GitHub merge commit subjects that sneak in on pull_request events.
+            if [[ "$line" =~ Merge\ [a-f0-9]+\ into\ [a-f0-9]+ ]]; then
+              continue
+            fi
             if [[ ! "$line" =~ $PATTERN ]]; then
               echo "::error::Invalid commit message: ${line#* }"
               FAILED=1
