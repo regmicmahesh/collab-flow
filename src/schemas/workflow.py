@@ -38,3 +38,26 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class WorkflowShareResponse(BaseModel):
+    """Response schema for a workflow share link."""
+    share_url: str
+    token: str
+    workflow_id: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class SharedWorkflowResponse(BaseModel):
+    """Public view of a shared workflow — limited fields only."""
+    name: str
+    description: str
+    status: str
+    version: int
+    steps: list[dict]
+    config: dict
+    owner_id: int
+
+    model_config = {"from_attributes": True}
