@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -49,3 +51,28 @@ async def execution_history(
     )
     return [{"id": e.id, "status": e.status, "created_at": str(e.created_at)}
             for e in result.scalars().all()]
+
+
+@router.post("/{execution_id}/cancel")
+async def cancel_execution(
+    execution_id: int,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> dict:
+    """Cancel a running workflow execution."""
+    result = await db.execute(
+        select(WorkflowExecution).where(WorkflowExecution.id == execution_id)
+    )
+    execution = result.scalar_one_or_none()
+    if not execution:
+        raise HTTPException(status_code=404, detail="Execution not found")
+
+    execution.status = "cancelled"
+    execution.completed_at = datetime.now(timezone.utc)
+    await db.flush()
+
+    return {
+        "execution_id": execution.id,
+        "status": "cancelled",
+        "cancelled_at": str(execution.completed_at),
+    }
