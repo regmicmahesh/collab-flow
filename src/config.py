@@ -21,6 +21,16 @@ class Settings(BaseSettings):
     port: int = 8000
     allowed_origins: list[str] = ["http://localhost:3000"]
 
+    # CORS — explicit per-environment configuration
+    cors_allow_methods: list[str] = ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
+    cors_allow_headers: list[str] = [
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "X-Request-ID",
+    ]
+    cors_max_age: int = 600  # preflight cache in seconds
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 
