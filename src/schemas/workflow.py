@@ -38,3 +38,25 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class WorkflowSearchResponse(BaseModel):
+    """Schema for workflow search result entries."""
+    id: int
+    name: str
+    description: str
+    status: str
+    version: int
+    owner_id: int
+    config: dict
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class SearchResultsResponse(BaseModel):
+    """Paginated search results."""
+    results: list[WorkflowSearchResponse]
+    total: int
+    query: str

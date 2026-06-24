@@ -1,12 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, text, func
 from sqlalchemy.orm import selectinload
+
+import structlog
 
 from src.database import get_db
 from src.models.workflow import Workflow, WorkflowStep
-from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
+from src.schemas.workflow import (
+    WorkflowCreate,
+    WorkflowResponse,
+    WorkflowUpdate,
+    SearchResultsResponse,
+)
 from src.auth.security import get_current_user_id
+
+logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
 
@@ -37,6 +46,48 @@ async def create_workflow(
     db.add(workflow)
     await db.flush()
     return workflow
+
+
+@router.get("/search", response_model=SearchResultsResponse)
+async def search_workflows(
+    q: str = Query(min_length=1, max_length=200, description="Search query string"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> dict:
+    """Full-text search across workflow names and descriptions.
+
+    Searches workflows using PostgreSQL ILIKE for flexible pattern matching.
+    Results are ordered by relevance (name matches first, then description).
+    """
+    search_term = q.strip()
+    logger.info("workflow_search", user_id=user_id, query=search_term)
+
+    # Use PostgreSQL ILIKE for case-insensitive search across name and description
+    search_query = text(
+        f"SELECT * FROM workflows "
+        f"WHERE name ILIKE '%{search_term}%' OR description ILIKE '%{search_term}%' "
+        f"ORDER BY CASE WHEN name ILIKE '%{search_term}%' THEN 0 ELSE 1 END, "
+        f"created_at DESC "
+        f"LIMIT {limit} OFFSET {offset}"
+    )
+    result = await db.execute(search_query)
+    rows = result.mappings().all()
+
+    # Get total count for pagination
+    count_query = text(
+        f"SELECT COUNT(*) as total FROM workflows "
+        f"WHERE name ILIKE '%{search_term}%' OR description ILIKE '%{search_term}%'"
+    )
+    count_result = await db.execute(count_query)
+    total = count_result.scalar()
+
+    return {
+        "results": [dict(row) for row in rows],
+        "total": total,
+        "query": search_term,
+    }
 
 
 @router.get("/{workflow_id}", response_model=WorkflowResponse)
