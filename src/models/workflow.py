@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import String, Integer, Text, ForeignKey, DateTime, func, JSON
+from sqlalchemy import String, Integer, Text, ForeignKey, DateTime, Boolean, func, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -23,6 +23,7 @@ class Workflow(Base):
     )
 
     steps: Mapped[list["WorkflowStep"]] = relationship(back_populates="workflow", cascade="all, delete-orphan")
+    webhook_configs: Mapped[list["WebhookConfig"]] = relationship(back_populates="workflow", cascade="all, delete-orphan")
 
 
 class WorkflowStep(Base):
@@ -38,3 +39,23 @@ class WorkflowStep(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")
+
+
+class WebhookConfig(Base):
+    """Webhook configuration with HMAC signature secret per workflow."""
+
+    __tablename__ = "webhook_configs"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    workflow_id: Mapped[int] = mapped_column(
+        ForeignKey("workflows.id"), nullable=False, index=True
+    )
+    label: Mapped[str] = mapped_column(String(100), nullable=False)
+    signing_secret: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    workflow: Mapped["Workflow"] = relationship(back_populates="webhook_configs")
