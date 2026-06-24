@@ -38,3 +38,15 @@ class WorkflowStep(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")
+
+
+class WorkflowShare(Base):
+    """Share token granting read access to a workflow."""
+
+    __tablename__ = "workflow_shares"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    workflow_id: Mapped[int] = mapped_column(ForeignKey("workflows.id"), nullable=False)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
