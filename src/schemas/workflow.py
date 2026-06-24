@@ -32,6 +32,27 @@ class WorkflowResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorkflowMetrics(BaseModel):
+    """Aggregated execution metrics for a workflow."""
+    workflow_id: int
+    workflow_name: str
+    total_executions: int
+    successful: int
+    failed: int
+    avg_duration_seconds: float | None = Field(
+        default=None,
+        description="Average execution duration in seconds",
+    )
+    last_run_at: datetime | None = None
+
+
+class WorkflowMetricsResponse(BaseModel):
+    """Response wrapper for metrics endpoint."""
+    period_start: str
+    period_end: str
+    workflows: list[WorkflowMetrics]
+
+
 class WorkflowUpdate(BaseModel):
     """Schema for updating a workflow."""
     name: str | None = None
