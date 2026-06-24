@@ -32,6 +32,16 @@ class WorkflowResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorkflowCloneRequest(BaseModel):
+    """Schema for cloning a workflow to another user."""
+    target_user_id: int = Field(description="User ID to clone the workflow to")
+    new_name: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Optional new name; defaults to '{original} (Copy)'",
+    )
+
+
 class WorkflowUpdate(BaseModel):
     """Schema for updating a workflow."""
     name: str | None = None

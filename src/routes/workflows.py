@@ -3,9 +3,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+import structlog
+
 from src.database import get_db
+from src.models.user import User
 from src.models.workflow import Workflow, WorkflowStep
-from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
+
+logger = structlog.get_logger()
+from src.schemas.workflow import WorkflowCloneRequest, WorkflowCreate, WorkflowResponse, WorkflowUpdate
 from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
@@ -94,3 +99,74 @@ async def delete_workflow(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     await db.delete(workflow)
+
+
+@router.post("/{workflow_id}/clone", response_model=WorkflowResponse, status_code=status.HTTP_201_CREATED)
+async def clone_workflow(
+    workflow_id: int,
+    body: WorkflowCloneRequest,
+    admin: bool = False,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> Workflow:
+    """Clone a workflow to a different user (admin only).
+
+    Used for team onboarding — lets admins copy template workflows
+    into new team members' accounts.
+    """
+    if not admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required",
+        )
+
+    # Fetch source workflow with steps
+    result = await db.execute(
+        select(Workflow)
+        .options(selectinload(Workflow.steps))
+        .where(Workflow.id == workflow_id)
+    )
+    source = result.scalar_one_or_none()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source workflow not found")
+
+    # Verify target user exists
+    target_result = await db.execute(
+        select(User).where(User.id == body.target_user_id, User.is_active.is_(True))
+    )
+    target_user = target_result.scalar_one_or_none()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Target user not found")
+
+    # Create the cloned workflow
+    cloned_name = body.new_name or f"{source.name} (Copy)"
+    cloned = Workflow(
+        name=cloned_name,
+        description=source.description,
+        owner_id=body.target_user_id,
+        config=source.config,
+        status="draft",
+    )
+
+    # Clone all steps
+    for step in sorted(source.steps, key=lambda s: s.order):
+        cloned.steps.append(
+            WorkflowStep(
+                name=step.name,
+                step_type=step.step_type,
+                config=step.config,
+                order=step.order,
+            )
+        )
+
+    db.add(cloned)
+    await db.flush()
+
+    await logger.ainfo(
+        "workflow_cloned",
+        source_id=source.id,
+        cloned_id=cloned.id,
+        target_user=body.target_user_id,
+        cloned_by=user_id,
+    )
+    return cloned
