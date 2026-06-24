@@ -4,8 +4,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from src.database import get_db
-from src.models.workflow import Workflow, WorkflowStep
-from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
+from src.models.workflow import Workflow, WorkflowDependency, WorkflowStep
+from src.schemas.workflow import (
+    WorkflowCreate,
+    WorkflowDependencyCreate,
+    WorkflowDependencyResponse,
+    WorkflowResponse,
+    WorkflowUpdate,
+)
 from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
@@ -94,3 +100,115 @@ async def delete_workflow(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     await db.delete(workflow)
+
+
+# ---------------------------------------------------------------------------
+# Workflow Dependencies
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/{workflow_id}/dependencies",
+    response_model=WorkflowDependencyResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_dependency(
+    workflow_id: int,
+    data: WorkflowDependencyCreate,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> WorkflowDependency:
+    """Add a dependency so that *workflow_id* waits for another workflow.
+
+    The ``depends_on_id`` workflow must complete before *workflow_id* can be
+    executed by the engine.
+    """
+    if workflow_id != data.workflow_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="workflow_id in path and body must match.",
+        )
+
+    if data.workflow_id == data.depends_on_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A workflow cannot depend on itself.",
+        )
+
+    # Verify the primary workflow exists and belongs to the current user
+    result = await db.execute(
+        select(Workflow).where(Workflow.id == data.workflow_id, Workflow.owner_id == user_id)
+    )
+    if not result.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Workflow not found")
+
+    # Verify the upstream workflow exists (any owner is fine — the engine
+    # will respect cross-team dependencies)
+    upstream = await db.execute(
+        select(Workflow).where(Workflow.id == data.depends_on_id)
+    )
+    if not upstream.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Upstream workflow not found")
+
+    # Prevent duplicate edges
+    existing = await db.execute(
+        select(WorkflowDependency).where(
+            WorkflowDependency.workflow_id == data.workflow_id,
+            WorkflowDependency.depends_on_id == data.depends_on_id,
+        )
+    )
+    if existing.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This dependency already exists.",
+        )
+
+    dep = WorkflowDependency(
+        workflow_id=data.workflow_id,
+        depends_on_id=data.depends_on_id,
+        created_by=user_id,
+    )
+    db.add(dep)
+    await db.flush()
+    return dep
+
+
+@router.get(
+    "/{workflow_id}/dependencies",
+    response_model=list[WorkflowDependencyResponse],
+)
+async def list_dependencies(
+    workflow_id: int,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> list[WorkflowDependency]:
+    """List all dependencies for a workflow."""
+    result = await db.execute(
+        select(WorkflowDependency)
+        .where(WorkflowDependency.workflow_id == workflow_id)
+        .order_by(WorkflowDependency.created_at)
+    )
+    return list(result.scalars().all())
+
+
+@router.delete(
+    "/{workflow_id}/dependencies/{dependency_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_dependency(
+    workflow_id: int,
+    dependency_id: int,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> None:
+    """Remove a workflow dependency."""
+    result = await db.execute(
+        select(WorkflowDependency).where(
+            WorkflowDependency.id == dependency_id,
+            WorkflowDependency.workflow_id == workflow_id,
+        )
+    )
+    dep = result.scalar_one_or_none()
+    if not dep:
+        raise HTTPException(status_code=404, detail="Dependency not found")
+    await db.delete(dep)
