@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database import get_db
 from src.auth.security import get_current_user_id
+from src.database import get_db
+from src.utils.url_validation import UnsafeWebhookURLError, validate_webhook_url
 
 router = APIRouter(prefix="/triggers", tags=["triggers"])
 
@@ -13,12 +14,22 @@ async def create_webhook_trigger(
     url: str,
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
-) -> dict:
+) -> dict[str, int | str]:
     """Create a webhook trigger for a workflow.
 
-    BUG: No validation on the URL - allows SSRF attacks.
-    This should validate that the URL is an external HTTPS URL,
-    not an internal/private IP address.
+    The callback URL is validated to block SSRF: only external HTTPS URLs
+    whose host does not resolve to a private or reserved address are accepted.
     """
-    # TODO(CF-291): Add URL validation to prevent SSRF
-    return {"workflow_id": workflow_id, "trigger_type": "webhook", "url": url}
+    try:
+        safe_url = validate_webhook_url(url)
+    except UnsafeWebhookURLError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    return {
+        "workflow_id": workflow_id,
+        "trigger_type": "webhook",
+        "url": safe_url,
+    }
