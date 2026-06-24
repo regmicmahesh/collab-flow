@@ -32,6 +32,22 @@ class WorkflowResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorkflowVersionResponse(BaseModel):
+    """Schema for workflow version history entries."""
+    id: int
+    workflow_id: int
+    version_number: int
+    name: str
+    description: str
+    status: str
+    config: dict
+    steps_snapshot: dict
+    changed_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class WorkflowUpdate(BaseModel):
     """Schema for updating a workflow."""
     name: str | None = None
