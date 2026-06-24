@@ -38,3 +38,18 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class TagCreate(BaseModel):
+    """Schema for adding a tag to a workflow."""
+    tag: str
+
+
+class TagResponse(BaseModel):
+    """Schema for tag API responses."""
+    id: int
+    workflow_id: int
+    tag: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

@@ -23,6 +23,7 @@ class Workflow(Base):
     )
 
     steps: Mapped[list["WorkflowStep"]] = relationship(back_populates="workflow", cascade="all, delete-orphan")
+    tags: Mapped[list["WorkflowTag"]] = relationship(back_populates="workflow", cascade="all, delete-orphan")
 
 
 class WorkflowStep(Base):
@@ -38,3 +39,16 @@ class WorkflowStep(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")
+
+
+class WorkflowTag(Base):
+    """Tag associated with a workflow for categorization."""
+
+    __tablename__ = "workflow_tags"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    workflow_id: Mapped[int] = mapped_column(ForeignKey("workflows.id", ondelete="CASCADE"), nullable=False)
+    tag: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    workflow: Mapped["Workflow"] = relationship(back_populates="tags")
