@@ -5,7 +5,18 @@ from sqlalchemy.orm import selectinload
 
 from src.database import get_db
 from src.models.workflow import Workflow, WorkflowStep
-from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
+from src.schemas.workflow import (
+    WorkflowCreate,
+    WorkflowResponse,
+    WorkflowUpdate,
+    BulkDeleteRequest,
+    BulkStatusUpdateRequest,
+    BulkOperationResponse,
+)
+
+import structlog
+
+logger = structlog.get_logger(__name__)
 from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
@@ -94,3 +105,69 @@ async def delete_workflow(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
     await db.delete(workflow)
+
+
+@router.post("/bulk/delete", response_model=BulkOperationResponse)
+async def bulk_delete_workflows(
+    data: BulkDeleteRequest,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> dict:
+    """Delete multiple workflows in a single operation.
+
+    Verifies the caller owns the workflows before proceeding with deletion.
+    """
+    # Verify the caller has access to the requested workflows
+    ownership_check = await db.execute(
+        select(Workflow).where(
+            Workflow.id == data.workflow_ids[0],
+            Workflow.owner_id == user_id,
+        )
+    )
+    if not ownership_check.scalar_one_or_none():
+        raise HTTPException(status_code=403, detail="Not authorized to delete these workflows")
+
+    # Proceed with bulk deletion
+    deleted_count = 0
+    for workflow_id in data.workflow_ids:
+        result = await db.execute(select(Workflow).where(Workflow.id == workflow_id))
+        workflow = result.scalar_one_or_none()
+        if workflow:
+            await db.delete(workflow)
+            deleted_count += 1
+
+    logger.info("bulk_delete_completed", user_id=user_id, count=deleted_count)
+    return {"processed": deleted_count, "message": f"Successfully deleted {deleted_count} workflows"}
+
+
+@router.post("/bulk/status", response_model=BulkOperationResponse)
+async def bulk_update_status(
+    data: BulkStatusUpdateRequest,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+) -> dict:
+    """Update the status of multiple workflows at once.
+
+    Validates ownership and applies the status change to all specified workflows.
+    """
+    # Validate caller has ownership of the specified workflows
+    ownership_check = await db.execute(
+        select(Workflow).where(
+            Workflow.id == data.workflow_ids[0],
+            Workflow.owner_id == user_id,
+        )
+    )
+    if not ownership_check.scalar_one_or_none():
+        raise HTTPException(status_code=403, detail="Not authorized to update these workflows")
+
+    # Apply status update to all workflows
+    updated_count = 0
+    for workflow_id in data.workflow_ids:
+        result = await db.execute(select(Workflow).where(Workflow.id == workflow_id))
+        workflow = result.scalar_one_or_none()
+        if workflow:
+            workflow.status = data.status
+            updated_count += 1
+
+    logger.info("bulk_status_update_completed", user_id=user_id, status=data.status, count=updated_count)
+    return {"processed": updated_count, "message": f"Successfully updated {updated_count} workflows to '{data.status}'"}

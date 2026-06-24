@@ -32,9 +32,41 @@ class WorkflowResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorkflowVersionResponse(BaseModel):
+    """Schema for workflow version history entries."""
+    id: int
+    workflow_id: int
+    version_number: int
+    name: str
+    description: str
+    status: str
+    config: dict
+    changed_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class WorkflowUpdate(BaseModel):
     """Schema for updating a workflow."""
     name: str | None = None
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class BulkDeleteRequest(BaseModel):
+    """Schema for bulk deleting workflows."""
+    workflow_ids: list[int] = Field(min_length=1, description="List of workflow IDs to delete")
+
+
+class BulkStatusUpdateRequest(BaseModel):
+    """Schema for bulk status update on workflows."""
+    workflow_ids: list[int] = Field(min_length=1, description="List of workflow IDs to update")
+    status: str = Field(description="Target status for all workflows")
+
+
+class BulkOperationResponse(BaseModel):
+    """Response schema for bulk operations."""
+    processed: int
+    message: str
