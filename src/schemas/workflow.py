@@ -1,5 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
+
+from src.utils.sanitize import sanitize_name, sanitize_description
 
 
 class WorkflowStepCreate(BaseModel):
@@ -9,6 +11,14 @@ class WorkflowStepCreate(BaseModel):
     config: dict = Field(default_factory=dict)
     order: int
 
+    @field_validator("name")
+    @classmethod
+    def sanitize_step_name(cls, v: str) -> str:
+        v = sanitize_name(v)
+        if not v:
+            raise ValueError("Step name must not be empty after sanitization")
+        return v
+
 
 class WorkflowCreate(BaseModel):
     """Schema for creating a workflow."""
@@ -16,6 +26,19 @@ class WorkflowCreate(BaseModel):
     description: str = ""
     config: dict = Field(default_factory=dict)
     steps: list[WorkflowStepCreate] = Field(default_factory=list)
+
+    @field_validator("name")
+    @classmethod
+    def sanitize_workflow_name(cls, v: str) -> str:
+        v = sanitize_name(v)
+        if not v:
+            raise ValueError("Workflow name must not be empty after sanitization")
+        return v
+
+    @field_validator("description")
+    @classmethod
+    def sanitize_workflow_description(cls, v: str) -> str:
+        return sanitize_description(v)
 
 
 class WorkflowResponse(BaseModel):
@@ -38,3 +61,20 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def sanitize_workflow_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = sanitize_name(v)
+        if not v:
+            raise ValueError("Workflow name must not be empty after sanitization")
+        return v
+
+    @field_validator("description")
+    @classmethod
+    def sanitize_workflow_description(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        return sanitize_description(v)
