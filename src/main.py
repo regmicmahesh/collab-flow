@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.config import settings
+from src.middleware.security_headers import SecurityHeadersMiddleware
 from src.routes import auth, workflows, executions
 
 app = FastAPI(
@@ -18,6 +19,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(workflows.router, prefix="/api/v1")
