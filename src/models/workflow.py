@@ -38,3 +38,23 @@ class WorkflowStep(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")
+
+
+class WorkflowDependency(Base):
+    """Tracks execution dependencies between workflows.
+
+    A dependency record means ``workflow_id`` cannot start until
+    ``depends_on_id`` has completed successfully.
+    """
+
+    __tablename__ = "workflow_dependencies"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    workflow_id: Mapped[int] = mapped_column(
+        ForeignKey("workflows.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    depends_on_id: Mapped[int] = mapped_column(
+        ForeignKey("workflows.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

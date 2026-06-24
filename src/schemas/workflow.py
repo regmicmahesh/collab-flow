@@ -38,3 +38,20 @@ class WorkflowUpdate(BaseModel):
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class WorkflowDependencyCreate(BaseModel):
+    """Schema for creating a dependency between two workflows."""
+    workflow_id: int = Field(description="The workflow that has the dependency.")
+    depends_on_id: int = Field(description="The workflow that must complete first.")
+
+
+class WorkflowDependencyResponse(BaseModel):
+    """Schema for workflow dependency API responses."""
+    id: int
+    workflow_id: int
+    depends_on_id: int
+    created_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
