@@ -38,3 +38,20 @@ class WorkflowStep(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")
+
+
+class WorkflowVersion(Base):
+    """Snapshot of a workflow at a specific version."""
+
+    __tablename__ = "workflow_versions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    workflow_id: Mapped[int] = mapped_column(ForeignKey("workflows.id"), nullable=False)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    config: Mapped[dict] = mapped_column(JSON, default=dict)
+    steps_snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
+    changed_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
