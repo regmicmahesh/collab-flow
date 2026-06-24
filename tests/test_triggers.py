@@ -1,8 +1,5 @@
 """Tests for webhook trigger endpoint SSRF protection (CF-291)."""
 
-from unittest.mock import patch
-
-import ipaddress
 import pytest
 
 
@@ -18,11 +15,7 @@ async def test_webhook_trigger_requires_auth(client):
 
 @pytest.mark.asyncio
 async def test_webhook_trigger_rejects_ssrf_urls(client):
-    """Should reject private/internal URLs even when authenticated.
-
-    Auth is required; we only assert status is not 5xx and that private
-    targets are rejected when the request gets past auth (401 or 400).
-    """
+    """Should reject private/internal URLs; unauthenticated callers get 401."""
     dangerous_urls = [
         "http://example.com/hook",
         "https://127.0.0.1/admin",

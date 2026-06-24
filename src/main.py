@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.config import settings
-from src.routes import auth, workflows, executions, triggers
+from src.routes import auth, executions, triggers, workflows
 
 app = FastAPI(
     title=settings.app_name,
@@ -26,6 +26,6 @@ app.include_router(triggers.router, prefix="/api/v1")
 
 
 @app.get("/health")
-async def health_check() -> dict:
+async def health_check() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "healthy", "version": "0.5.0"}

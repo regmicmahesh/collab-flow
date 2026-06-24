@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.auth.security import get_current_user_id
 from src.database import get_db
 from src.models.workflow import Workflow, WorkflowStep
 from src.schemas.workflow import WorkflowCreate, WorkflowResponse, WorkflowUpdate
-from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
 
@@ -30,7 +30,12 @@ async def create_workflow(
     user_id: int = Depends(get_current_user_id),
 ) -> Workflow:
     """Create a new workflow with optional steps."""
-    workflow = Workflow(name=data.name, description=data.description, owner_id=user_id, config=data.config)
+    workflow = Workflow(
+        name=data.name,
+        description=data.description,
+        owner_id=user_id,
+        config=data.config,
+    )
     for step_data in data.steps:
         step = WorkflowStep(**step_data.model_dump())
         workflow.steps.append(step)

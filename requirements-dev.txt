@@ -7,3 +7,5 @@ ruff==0.1.14
 mypy==1.8.0
 bandit==1.7.7
 factory-boy==3.3.1
+types-python-jose==3.3.4
+types-passlib==1.7.7.20240106

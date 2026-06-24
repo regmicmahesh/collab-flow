@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.auth.security import create_access_token, hash_password, verify_password
 from src.database import get_db
 from src.models.user import User
 from src.schemas.user import UserCreate, UserResponse
-from src.auth.security import hash_password, verify_password, create_access_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -28,7 +28,7 @@ async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)) ->
 
 
 @router.post("/login")
-async def login(email: str, password: str, db: AsyncSession = Depends(get_db)) -> dict:
+async def login(email: str, password: str, db: AsyncSession = Depends(get_db)) -> dict[str, str]:
     """Authenticate and receive an access token."""
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()

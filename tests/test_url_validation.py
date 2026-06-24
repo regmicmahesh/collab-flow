@@ -67,15 +67,19 @@ def test_accepts_public_https_url() -> None:
 def test_rejects_hostname_resolving_to_private_ip() -> None:
     private_ip = ipaddress.ip_address("10.0.0.50")
 
-    with patch("src.utils.url_validation._resolve_host_ips", return_value=[private_ip]):
-        with pytest.raises(UnsafeWebhookURLError, match="private or internal"):
-            validate_webhook_url("https://internal.corp.example/hook")
+    with (
+        patch("src.utils.url_validation._resolve_host_ips", return_value=[private_ip]),
+        pytest.raises(UnsafeWebhookURLError, match="private or internal"),
+    ):
+        validate_webhook_url("https://internal.corp.example/hook")
 
 
 def test_rejects_unresolvable_hostname() -> None:
-    with patch("src.utils.url_validation._resolve_host_ips", return_value=[]):
-        with pytest.raises(UnsafeWebhookURLError, match="could not be resolved"):
-            validate_webhook_url("https://does-not-resolve.invalid/hook")
+    with (
+        patch("src.utils.url_validation._resolve_host_ips", return_value=[]),
+        pytest.raises(UnsafeWebhookURLError, match="could not be resolved"),
+    ):
+        validate_webhook_url("https://does-not-resolve.invalid/hook")
 
 
 def test_strips_whitespace() -> None:
@@ -85,3 +89,40 @@ def test_strips_whitespace() -> None:
         result = validate_webhook_url("  https://hooks.example.com/x  ")
 
     assert result == "https://hooks.example.com/x"
+
+
+def test_rejects_blocked_metadata_hostname() -> None:
+    with pytest.raises(UnsafeWebhookURLError, match="not allowed"):
+        validate_webhook_url("https://metadata.google.internal/computeMetadata/v1/")
+
+
+def test_rejects_ipv4_unspecified_literal() -> None:
+    with pytest.raises(UnsafeWebhookURLError, match="private or internal"):
+        validate_webhook_url("https://0.0.0.0/hook")
+
+
+def test_resolve_host_ips_dedupes_and_parses() -> None:
+    import socket
+
+    fake = [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("1.2.3.4", 0)),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("1.2.3.4", 0)),
+        (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("2001:db8::1", 0, 0, 0)),
+    ]
+    with patch("src.utils.url_validation.socket.getaddrinfo", return_value=fake):
+        from src.utils.url_validation import _resolve_host_ips
+
+        ips = _resolve_host_ips("example.com")
+    assert len(ips) == 2
+
+
+def test_resolve_host_ips_handles_gaierror() -> None:
+    import socket
+
+    with patch(
+        "src.utils.url_validation.socket.getaddrinfo",
+        side_effect=socket.gaierror("fail"),
+    ):
+        from src.utils.url_validation import _resolve_host_ips
+
+        assert _resolve_host_ips("nope.invalid") == []

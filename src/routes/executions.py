@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.auth.security import get_current_user_id
 from src.database import get_db
 from src.models.execution import WorkflowExecution
 from src.models.workflow import Workflow
-from src.auth.security import get_current_user_id
 
 router = APIRouter(prefix="/executions", tags=["executions"])
 
@@ -15,7 +15,7 @@ async def trigger_execution(
     workflow_id: int,
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
-) -> dict:
+) -> dict[str, object]:
     """Trigger a workflow execution."""
     result = await db.execute(
         select(Workflow).where(Workflow.id == workflow_id, Workflow.owner_id == user_id)
@@ -39,7 +39,7 @@ async def execution_history(
     workflow_id: int,
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
-) -> list[dict]:
+) -> list[dict[str, object]]:
     """Get execution history for a workflow."""
     result = await db.execute(
         select(WorkflowExecution)
