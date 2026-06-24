@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import String, Integer, Text, ForeignKey, DateTime, func, JSON
+from sqlalchemy import String, Integer, Text, ForeignKey, DateTime, func, JSON, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -23,6 +23,9 @@ class Workflow(Base):
     )
 
     steps: Mapped[list["WorkflowStep"]] = relationship(back_populates="workflow", cascade="all, delete-orphan")
+    permissions: Mapped[list["WorkflowPermission"]] = relationship(
+        back_populates="workflow", cascade="all, delete-orphan"
+    )
 
 
 class WorkflowStep(Base):
@@ -38,3 +41,27 @@ class WorkflowStep(Base):
     order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")
+
+
+class WorkflowPermission(Base):
+    """Role-based permission for a workflow.
+
+    Roles:
+      - viewer: read-only access to the workflow
+      - editor: can modify workflow config and steps
+      - admin: full access including permission management
+    """
+
+    __tablename__ = "workflow_permissions"
+    __table_args__ = (
+        UniqueConstraint("workflow_id", "user_id", name="uq_workflow_user_permission"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    workflow_id: Mapped[int] = mapped_column(ForeignKey("workflows.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    granted_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    workflow: Mapped["Workflow"] = relationship(back_populates="permissions")

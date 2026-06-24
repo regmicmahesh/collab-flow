@@ -1,3 +1,5 @@
+from enum import Enum
+
 from pydantic import BaseModel, Field
 from datetime import datetime
 
@@ -32,9 +34,49 @@ class WorkflowResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorkflowVersionResponse(BaseModel):
+    """Schema for workflow version history entries."""
+    id: int
+    workflow_id: int
+    version_number: int
+    name: str
+    description: str
+    status: str
+    config: dict
+    changed_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class WorkflowUpdate(BaseModel):
     """Schema for updating a workflow."""
     name: str | None = None
     description: str | None = None
     config: dict | None = None
     status: str | None = None
+
+
+class PermissionRole(str, Enum):
+    """Valid permission roles for workflow access."""
+    viewer = "viewer"
+    editor = "editor"
+    admin = "admin"
+
+
+class PermissionGrant(BaseModel):
+    """Schema for granting a permission on a workflow."""
+    user_id: int
+    role: PermissionRole
+
+
+class PermissionResponse(BaseModel):
+    """Schema for workflow permission API responses."""
+    id: int
+    workflow_id: int
+    user_id: int
+    role: str
+    granted_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
